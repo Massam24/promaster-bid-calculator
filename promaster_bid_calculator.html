@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProMaster 3500 EXT Bid Calculator</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#18212b;--muted:#637080;--line:#dce2e8;--accent:#173f63;--good:#16734a;--warn:#a86608;--bad:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#102f4b;color:#fff;padding:24px 18px}header .wrap,main{max-width:1100px;margin:auto}h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0 0 5px}header p{margin:0;color:#d6e3ee}
+main{padding:18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:0 2px 8px #132b3b0a}.wide{grid-column:1/-1}h2{font-size:1.05rem;margin:0 0 13px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}input,select{width:100%;padding:10px 11px;border:1px solid #cbd4dc;border-radius:8px;font:inherit;color:var(--ink);background:#fff}input:focus,select:focus{outline:2px solid #9bbbd5;border-color:var(--accent)}
+small,.hint{color:var(--muted);font-size:.78rem}.metricgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{background:#f5f8fa;border-radius:10px;padding:12px}.metric span{display:block;color:var(--muted);font-size:.78rem}.metric strong{font-size:1.35rem;display:block;margin-top:4px;overflow-wrap:anywhere}
+button{border:0;border-radius:8px;padding:11px 15px;background:var(--accent);color:white;font:600  .95rem system-ui;cursor:pointer}button.secondary{background:#e8edf2;color:#203344}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.status{padding:12px;border-radius:9px;background:#edf4f8;margin-top:12px}.good{color:var(--good)}.warning{color:var(--warn)}.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right}.total{font-weight:700}.foot{padding:16px 2px;color:var(--muted);font-size:.8rem}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.fields{grid-template-columns:1fr 1fr}.metricgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:auto}}
+@media(max-width:420px){.fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Ram ProMaster 3500 EXT</h1><p>Delivery bid calculator · distance + payload pricing · editable operating assumptions</p></div></header>
+<main>
+<div class="grid">
+<section class="card">
+<h2>1. Delivery details</h2>
+<div class="fields">
+<div><label for="loaded">Loaded delivery miles</label><input id="loaded" type="number" min="0" step=".1" value="100"></div>
+<div><label for="deadhead">Deadhead / empty miles</label><input id="deadhead" type="number" min="0" step=".1" value="25"></div>
+<div><label for="weight">Cargo weight (lbs)</label><input id="weight" type="number" min="0" step="1" value="1000"></div>
+<div><label for="hours">Total job hours (including repositioning)</label><input id="hours" type="number" min="0" step=".25" value="3"></div>
+<div><label for="offered">Customer offer ($)</label><input id="offered" type="number" min="0" step="1" value="250"></div>
+<div><label for="counter">Your proposed bid ($)</label><input id="counter" type="number" min="0" step="1" value="300"></div>
+</div>
+<p class="hint">Total operating miles = loaded miles + deadhead miles. If the return trip is empty and unpaid, include it in deadhead.</p>
+</section>
+<section class="card">
+<h2>2. Vehicle + monthly expenses</h2>
+<div class="fields">
+<div><label for="monthlyMiles">Monthly miles</label><input id="monthlyMiles" type="number" min="1" value="4000"></div>
+<div><label for="mpg">Real-world MPG</label><input id="mpg" type="number" min="1" step=".1" value="17"></div>
+<div><label for="gas">Gas price ($/gallon)</label><input id="gas" type="number" min="0" step=".01" value="3.50"></div>
+<div><label for="oil">Monthly oil changes ($)</label><input id="oil" type="number" min="0" step="1" value="250"></div>
+<div><label for="insurance">Monthly insurance ($)</label><input id="insurance" type="number" min="0" step="1" value="800"></div>
+<div><label for="maintenance">Maintenance reserve ($/mile)</label><input id="maintenance" type="number" min="0" step=".01" value=".12"></div>
+<div><label for="purchase">Purchase price ($, optional)</label><input id="purchase" type="number" min="0" step="100" value="6000"></div>
+<div><label for="recovery">Investment recovery period (months)</label><input id="recovery" type="number" min="1" step="1" value="24"></div>
+</div>
+<p class="hint">Purchase price is excluded from monthly operating costs. Optional recovery allocation spreads the purchase price across the selected period.</p>
+</section>
+<section class="card">
+<h2>3. Distance pricing</h2>
+<div class="fields">
+<div><label for="loadedRate">Loaded-mile rate ($/mile)</label><input id="loadedRate" type="number" min="0" step=".05" value="1.90"></div>
+<div><label for="emptyRate">Empty-mile rate ($/mile)</label><input id="emptyRate" type="number" min="0" step=".05" value="1.00"></div>
+<div><label for="minProfit">Target profit per job ($)</label><input id="minProfit" type="number" min="0" step="5" value="100"></div>
+<div><label for="hourly">Minimum target hourly earnings ($)</label><input id="hourly" type="number" min="0" step="1" value="35"></div>
+</div>
+<p class="hint">Distance method calculates (loaded miles × loaded rate) + (empty miles × empty rate), then compares it with the cost-and-profit floor.</p>
+</section>
+<section class="card">
+<h2>4. Weight pricing — both methods</h2>
+<div class="fields">
+<div><label for="payload">Usable payload limit (lbs)</label><input id="payload" type="number" min="1" step="50" value="3500"></div>
+<div><label for="tier1">Tier 1 surcharge: 501–1,000 lbs ($)</label><input id="tier1" type="number" min="0" step="5" value="15"></div>
+<div><label for="tier2">Tier 2 surcharge: 1,001–2,000 lbs ($)</label><input id="tier2" type="number" min="0" step="5" value="35"></div>
+<div><label for="tier3">Tier 3 surcharge: 2,001–3,000 lbs ($)</label><input id="tier3" type="number" min="0" step="5" value="60"></div>
+<div><label for="tier4">Tier 4 surcharge: 3,001+ lbs ($)</label><input id="tier4" type="number" min="0" step="5" value="100"></div>
+<div><label for="utilRate">Payload utilization surcharge (% of distance base per 10%)</label><input id="utilRate" type="number" min="0" step=".5" value="1"></div>
+</div>
+<p class="hint">The calculator computes both a flat weight-tier surcharge and a payload-utilization surcharge, then uses the higher amount. Payload limit must be checked against the van's door-jamb certification label and actual vehicle configuration.</p>
+</section>
+<section class="card wide">
+<h2>5. Bid result</h2>
+<div class="metricgrid">
+<div class="metric"><span>Total operating miles</span><strong id="outMiles">125.0</strong></div>
+<div class="metric"><span>Estimated job operating cost</span><strong id="outCost">$—</strong></div>
+<div class="metric"><span>Recommended minimum bid</span><strong id="outMin">$—</strong></div>
+<div class="metric"><span>Recommended target bid</span><strong id="outTarget">$—</strong></div>
+<div class="metric"><span>Effective cost per mile</span><strong id="outCPM">$—</strong></div>
+<div class="metric"><span>Weight surcharge used</span><strong id="outWeight">$—</strong></div>
+<div class="metric"><span>Counteroffer estimated profit</span><strong id="outProfit">$—</strong></div>
+<div class="metric"><span>Counteroffer hourly gross</span><strong id="outHourly">$—</strong></div>
+</div>
+<div class="status" id="decision">Enter a job to calculate your bid.</div>
+<table style="margin-top:12px">
+<tr><td>Distance-based price</td><td id="distancePrice">$—</td></tr>
+<tr><td>Tier surcharge</td><td id="tierPrice">$—</td></tr>
+<tr><td>Payload utilization surcharge</td><td id="utilPrice">$—</td></tr>
+<tr><td>Cost + target profit floor</td><td id="floorPrice">$—</td></tr>
+<tr class="total"><td>Recommended target bid (higher applicable method)</td><td id="targetBreakdown">$—</td></tr>
+<tr><td>Offer estimated profit after job costs</td><td id="offerProfit">$—</td></tr>
+<tr><td>Counteroffer estimated profit after job costs</td><td id="counterProfit">$—</td></tr>
+</table>
+<div class="actions"><button onclick="window.print()">Print / Save PDF</button><button class="secondary" onclick="resetDefaults()">Reset assumptions</button></div>
+</section>
+<section class="card wide">
+<h2>6. Monthly economics</h2>
+<div class="metricgrid">
+<div class="metric"><span>Monthly fuel</span><strong id="monthlyFuel">$—</strong></div>
+<div class="metric"><span>Known monthly costs*</span><strong id="monthlyKnown">$—</strong></div>
+<div class="metric"><span>Operating cost per mile</span><strong id="monthlyCPM">$—</strong></div>
+<div class="metric"><span>Optional purchase recovery / month</span><strong id="purchaseRecovery">$—</strong></div>
+</div>
+<p class="hint">*Fuel + oil changes + insurance. Maintenance reserve is shown in the job-cost estimate. Monthly cost per mile includes fuel, oil, insurance, and maintenance reserve.</p>
+</section>
+</div>
+<div class="foot">Planning tool only. Rates and surcharges are editable starting assumptions, not market quotes. Confirm actual payload, axle/tire ratings, cargo securement, insurance coverage, and applicable commercial requirements before accepting a load. Weight does not have a universal direct MPG penalty; actual fuel use depends on route, speed, traffic, terrain, and load.</div>
+</main>
+<script>
+const ids=['loaded','deadhead','weight','hours','offered','counter','monthlyMiles','mpg','gas','oil','insurance','maintenance','purchase','recovery','loadedRate','emptyRate','minProfit','hourly','payload','tier1','tier2','tier3','tier4','utilRate'];
+const defaults={loaded:100,deadhead:25,weight:1000,hours:3,offered:250,counter:300,monthlyMiles:4000,mpg:17,gas:3.5,oil:250,insurance:800,maintenance:.12,purchase:6000,recovery:24,loadedRate:1.9,emptyRate:1,minProfit:100,hourly:35,payload:3500,tier1:15,tier2:35,tier3:60,tier4:100,utilRate:1};
+const n=id=>Math.max(0,Number(document.getElementById(id).value)||0);
+const money=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+const put=(id,v)=>document.getElementById(id).textContent=v;
+function calculate(){
+ const loaded=n('loaded'), dead=n('deadhead'), miles=loaded+dead, weight=n('weight'), hours=n('hours');
+ const monthly=n('monthlyMiles'), mpg=Math.max(.1,n('mpg')), gas=n('gas');
+ const fuelPerMile=gas/mpg, oilPerMile=n('oil')/Math.max(1,monthly), insurancePerMile=n('insurance')/Math.max(1,monthly);
+ const operatingCPM=fuelPerMile+oilPerMile+insurancePerMile+n('maintenance');
+ const jobCost=miles*operatingCPM;
+ const distanceBase=loaded*n('loadedRate')+dead*n('emptyRate');
+ let tier=weight<=500?0:weight<=1000?n('tier1'):weight<=2000?n('tier2'):weight<=3000?n('tier3'):n('tier4');
+ const payload=n('payload'), utilization=payload>0?weight/payload:0;
+ const utilSurcharge=distanceBase*(Math.max(0,Math.ceil(utilization*10)-5))*n('utilRate')/100;
+ const weightSurcharge=Math.max(tier,utilSurcharge);
+ const distancePrice=distanceBase+weightSurcharge;
+ const hourlyFloor=hours*n('hourly');
+ const costProfitFloor=jobCost+n('minProfit');
+ const minBid=Math.max(jobCost,distancePrice,hourlyFloor);
+ const targetBid=Math.max(distancePrice,costProfitFloor,hourlyFloor);
+ const counter=n('counter'), offer=n('offered');
+ const counterProfit=counter-jobCost, offerProfit=offer-jobCost;
+ put('outMiles',miles.toFixed(1));put('outCost',money(jobCost));put('outMin',money(minBid));put('outTarget',money(targetBid));
+ put('outCPM',money(operatingCPM));put('outWeight',money(weightSurcharge));put('outProfit',money(counterProfit));put('outHourly',hours?money(counter/hours):'—');
+ put('distancePrice',money(distanceBase));put('tierPrice',money(tier));put('utilPrice',money(utilSurcharge));put('floorPrice',money(Math.max(costProfitFloor,hourlyFloor)));put('targetBreakdown',money(targetBid));put('offerProfit',money(offerProfit));put('counterProfit',money(counterProfit));
+ put('monthlyFuel',money(monthly/mpg*gas));put('monthlyKnown',money(monthly/mpg*gas+n('oil')+n('insurance')));put('monthlyCPM',money(operatingCPM));put('purchaseRecovery',money(n('purchase')/Math.max(1,n('recovery'))));
+ const decision=document.getElementById('decision');
+ const payloadWarning=weight>payload;
+ if(payloadWarning){decision.innerHTML='<strong class="bad">DO NOT ACCEPT AS ENTERED:</strong> cargo weight exceeds the entered usable payload limit. Verify the vehicle certification label and actual payload before proceeding.'}
+ else if(counter<targetBid){decision.innerHTML='<strong class="warning">COUNTEROFFER BELOW TARGET:</strong> estimated job profit is '+money(counterProfit)+'. Consider countering at or above '+money(targetBid)+'.'}
+ else {decision.innerHTML='<strong class="good">COUNTEROFFER MEETS TARGET:</strong> estimated job profit is '+money(counterProfit)+', before taxes and costs not entered.'}
+}
+function resetDefaults(){for(const id of ids)document.getElementById(id).value=defaults[id];calculate()}
+ids.forEach(id=>document.getElementById(id).addEventListener('input',calculate));
+calculate();
+</script>
+</body></html>
